@@ -1,0 +1,16 @@
+# secret
+.env
+
+# binary
+*.exe
+*.test
+*.out
+/bin/
+
+# editor
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
