@@ -1,0 +1,8 @@
+CREATE TABLE categories (
+    id SERIAL PRIMARY KEY,
+    created_by_id INT NOT NULL REFERENCES users(id),
+    title VARCHAR(200) NOT NULL,
+    slug VARCHAR(200) NOT NULL UNIQUE,
+    created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
