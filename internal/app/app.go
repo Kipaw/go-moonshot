@@ -61,6 +61,11 @@ func RunServer() {
 	contentService := service.NewContentService(contentRepo, paginate, r2Adapter)
 	contentHandler := handler.NewContentHandler(contentService)
 
+	// User: repository -> service -> handler
+	userRepo := repository.NewUserRepository(pg.DB)
+	userService := service.NewUserService(userRepo)
+	userHandler := handler.NewUserHandler(userService)
+
 	// Fiber
 	app := fiber.New()
 	app.Use(cors.New())
@@ -93,6 +98,8 @@ func RunServer() {
 	admin.Put("/contents/:contentID", contentHandler.UpdateContent)
 	admin.Delete("/contents/:contentID", contentHandler.DeleteContent)
 	admin.Post("/upload", contentHandler.UploadImageR2)
+	admin.Get("/profile", userHandler.GetProfile)
+	admin.Put("/profile/password", userHandler.UpdatePassword)
 
 	go func() {
 		if err := app.Listen(":" + cfg.App.AppPort); err != nil {

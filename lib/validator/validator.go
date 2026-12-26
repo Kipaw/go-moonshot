@@ -33,6 +33,8 @@ func ValidateStruct(s any) error {
 			msgs = append(msgs, fe.Field()+" maksimal "+fe.Param()+" karakter")
 		case "oneof":
 			msgs = append(msgs, fe.Field()+" harus salah satu dari: "+fe.Param())
+		case "eqfield":
+			msgs = append(msgs, fe.Field()+" harus sama dengan "+fe.Param())
 		default:
 			msgs = append(msgs, fe.Field()+" tidak valid")
 		}

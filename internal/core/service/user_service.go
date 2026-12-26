@@ -6,49 +6,58 @@ import (
 
 	"moonshot/internal/adapter/repository"
 	"moonshot/internal/core/domain/entity"
-	"moonshot/lib/auth"
 	"moonshot/lib/conv"
 
-	"github.com/rs/zerolog/log"
+	"gorm.io/gorm"
 )
 
-var ErrInvalidCredentials = errors.New("email atau password salah")
+var (
+	ErrUserNotFound         = errors.New("user tidak ditemukan")
+	ErrCurrentPasswordWrong = errors.New("password lama salah")
+)
 
-type AuthService interface {
-	Login(ctx context.Context, req entity.LoginRequest) (*entity.AccessToken, error)
+type UserService interface {
+	GetUserByID(ctx context.Context, id int64) (*entity.UserEntity, error)
+	UpdatePassword(ctx context.Context, id int64, currentPassword, newPassword string) error
 }
 
-type authService struct {
-	authRepository repository.AuthRepository
-	jwt            auth.Jwt
+type userService struct {
+	userRepository repository.UserRepository
 }
 
-func (a *authService) Login(ctx context.Context, req entity.LoginRequest) (*entity.AccessToken, error) {
-	user, err := a.authRepository.GetUserByEmail(ctx, req.Email)
+func mapUserErr(err error) error {
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return ErrUserNotFound
+	}
+	return err
+}
+
+func (s *userService) GetUserByID(ctx context.Context, id int64) (*entity.UserEntity, error) {
+	user, err := s.userRepository.GetUserByID(ctx, id)
 	if err != nil {
-		// email tidak ditemukan atau error DB: jawaban sengaja disamakan
-		return nil, ErrInvalidCredentials
+		return nil, mapUserErr(err)
 	}
-
-	if !conv.CheckPasswordHash(req.Password, user.Password) {
-		return nil, ErrInvalidCredentials
-	}
-
-	token, expiresAt, err := a.jwt.GenerateToken(&entity.JwtData{UserID: user.ID})
-	if err != nil {
-		log.Error().Err(err).Msg("[AuthService-1] Login: gagal bikin token")
-		return nil, err
-	}
-
-	return &entity.AccessToken{
-		AccessToken: token,
-		ExpiresAt:   expiresAt,
-	}, nil
+	return user, nil
 }
 
-func NewAuthService(authRepository repository.AuthRepository, jwt auth.Jwt) AuthService {
-	return &authService{
-		authRepository: authRepository,
-		jwt:            jwt,
+func (s *userService) UpdatePassword(ctx context.Context, id int64, currentPassword, newPassword string) error {
+	user, err := s.userRepository.GetUserByID(ctx, id)
+	if err != nil {
+		return mapUserErr(err)
 	}
+
+	if !conv.CheckPasswordHash(currentPassword, user.Password) {
+		return ErrCurrentPasswordWrong
+	}
+
+	hash, err := conv.HashPassword(newPassword)
+	if err != nil {
+		return err
+	}
+
+	return mapUserErr(s.userRepository.UpdatePassword(ctx, hash, id))
+}
+
+func NewUserService(userRepository repository.UserRepository) UserService {
+	return &userService{userRepository: userRepository}
 }

@@ -39,3 +39,9 @@ type ContentResponse struct {
 	Author       string   `json:"author"`
 	CreatedAt    string   `json:"created_at"`
 }
+
+type UserResponse struct {
+	ID    int64  `json:"id"`
+	Name  string `json:"name"`
+	Email string `json:"email"`
+}
