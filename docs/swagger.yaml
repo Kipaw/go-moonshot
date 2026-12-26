@@ -1,0 +1,654 @@
+basePath: /api
+definitions:
+  request.CategoryRequest:
+    properties:
+      title:
+        minLength: 3
+        type: string
+    required:
+    - title
+    type: object
+  request.ContentRequest:
+    properties:
+      category_id:
+        type: integer
+      description:
+        type: string
+      excerpt:
+        maxLength: 250
+        type: string
+      image:
+        type: string
+      status:
+        enum:
+        - draft
+        - published
+        type: string
+      tags:
+        description: 'dipisah koma: "go,backend,api"'
+        type: string
+      title:
+        maxLength: 200
+        minLength: 3
+        type: string
+    required:
+    - category_id
+    - description
+    - excerpt
+    - status
+    - title
+    type: object
+  request.LoginRequest:
+    properties:
+      email:
+        type: string
+      password:
+        minLength: 6
+        type: string
+    required:
+    - email
+    - password
+    type: object
+  response.ContentResponse:
+    properties:
+      author:
+        type: string
+      category_id:
+        type: integer
+      category_name:
+        type: string
+      created_at:
+        type: string
+      created_by_id:
+        type: integer
+      description:
+        type: string
+      excerpt:
+        type: string
+      id:
+        type: integer
+      image:
+        type: string
+      status:
+        type: string
+      tags:
+        items:
+          type: string
+        type: array
+      title:
+        type: string
+    type: object
+  response.DefaultSuccessResponse:
+    properties:
+      data: {}
+      meta:
+        $ref: '#/definitions/response.Meta'
+      pagination:
+        $ref: '#/definitions/response.PaginationResponse'
+    type: object
+  response.ErrorResponseDefault:
+    properties:
+      meta:
+        $ref: '#/definitions/response.Meta'
+    type: object
+  response.Meta:
+    properties:
+      message:
+        type: string
+      status:
+        type: boolean
+    type: object
+  response.PaginationResponse:
+    properties:
+      page:
+        type: integer
+      per_page:
+        type: integer
+      total_pages:
+        type: integer
+      total_records:
+        type: integer
+    type: object
+  response.SuccessAuthResponse:
+    properties:
+      access_token:
+        type: string
+      expires_at:
+        type: integer
+      meta:
+        $ref: '#/definitions/response.Meta'
+    type: object
+  response.SuccessCategoryResponse:
+    properties:
+      created_by_name:
+        type: string
+      id:
+        type: integer
+      slug:
+        type: string
+      title:
+        type: string
+    type: object
+host: localhost:8080
+info:
+  contact: {}
+  description: API portal berita
+  title: Moonshot News API
+  version: "1.0"
+paths:
+  /admin/categories:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Data kategori
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/request.CategoryRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/response.DefaultSuccessResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ErrorResponseDefault'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorResponseDefault'
+      security:
+      - BearerAuth: []
+      summary: Buat kategori
+      tags:
+      - Category
+  /admin/categories/{categoryID}:
+    delete:
+      parameters:
+      - description: ID kategori
+        in: path
+        name: categoryID
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.DefaultSuccessResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ErrorResponseDefault'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorResponseDefault'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.ErrorResponseDefault'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/response.ErrorResponseDefault'
+      security:
+      - BearerAuth: []
+      summary: Hapus kategori
+      tags:
+      - Category
+    get:
+      parameters:
+      - description: ID kategori
+        in: path
+        name: categoryID
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.DefaultSuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/response.SuccessCategoryResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ErrorResponseDefault'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorResponseDefault'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.ErrorResponseDefault'
+      security:
+      - BearerAuth: []
+      summary: Detail kategori
+      tags:
+      - Category
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: ID kategori
+        in: path
+        name: categoryID
+        required: true
+        type: integer
+      - description: Data kategori
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/request.CategoryRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.DefaultSuccessResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ErrorResponseDefault'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorResponseDefault'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.ErrorResponseDefault'
+      security:
+      - BearerAuth: []
+      summary: Ubah kategori
+      tags:
+      - Category
+  /admin/contents:
+    get:
+      parameters:
+      - default: 1
+        description: Halaman
+        in: query
+        name: page
+        type: integer
+      - default: 10
+        description: Jumlah per halaman
+        in: query
+        name: limit
+        type: integer
+      - description: Kata kunci
+        in: query
+        name: search
+        type: string
+      - description: Filter kategori
+        in: query
+        name: categoryID
+        type: integer
+      - description: draft | published
+        in: query
+        name: status
+        type: string
+      - description: created_at | updated_at | title
+        in: query
+        name: orderBy
+        type: string
+      - description: asc | desc
+        in: query
+        name: orderType
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.DefaultSuccessResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/response.ContentResponse'
+                  type: array
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ErrorResponseDefault'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorResponseDefault'
+      security:
+      - BearerAuth: []
+      summary: Daftar artikel (admin, semua status)
+      tags:
+      - Content
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Data artikel
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/request.ContentRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/response.DefaultSuccessResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ErrorResponseDefault'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorResponseDefault'
+      security:
+      - BearerAuth: []
+      summary: Buat artikel
+      tags:
+      - Content
+  /admin/contents/{contentID}:
+    delete:
+      parameters:
+      - description: ID artikel
+        in: path
+        name: contentID
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.DefaultSuccessResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ErrorResponseDefault'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorResponseDefault'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.ErrorResponseDefault'
+      security:
+      - BearerAuth: []
+      summary: Hapus artikel
+      tags:
+      - Content
+    get:
+      parameters:
+      - description: ID artikel
+        in: path
+        name: contentID
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.DefaultSuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/response.ContentResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ErrorResponseDefault'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorResponseDefault'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.ErrorResponseDefault'
+      security:
+      - BearerAuth: []
+      summary: Detail artikel (admin, semua status)
+      tags:
+      - Content
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: ID artikel
+        in: path
+        name: contentID
+        required: true
+        type: integer
+      - description: Data artikel
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/request.ContentRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.DefaultSuccessResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ErrorResponseDefault'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorResponseDefault'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.ErrorResponseDefault'
+      security:
+      - BearerAuth: []
+      summary: Ubah artikel
+      tags:
+      - Content
+  /admin/upload:
+    post:
+      consumes:
+      - multipart/form-data
+      description: Mengembalikan URL publik gambar, yang kemudian dipakai di field
+        image artikel
+      parameters:
+      - description: File gambar (jpg, png, webp, gif; maks 2MB)
+        in: formData
+        name: image
+        required: true
+        type: file
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/response.DefaultSuccessResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ErrorResponseDefault'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorResponseDefault'
+        "413":
+          description: Request Entity Too Large
+          schema:
+            $ref: '#/definitions/response.ErrorResponseDefault'
+      security:
+      - BearerAuth: []
+      summary: Upload gambar ke R2
+      tags:
+      - Content
+  /auth/login:
+    post:
+      consumes:
+      - application/json
+      description: Login dengan email dan password, mengembalikan token JWT
+      parameters:
+      - description: Kredensial
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/request.LoginRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.SuccessAuthResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ErrorResponseDefault'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorResponseDefault'
+      summary: Login admin
+      tags:
+      - Auth
+  /categories:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.DefaultSuccessResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/response.SuccessCategoryResponse'
+                  type: array
+              type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ErrorResponseDefault'
+      summary: Daftar kategori (publik)
+      tags:
+      - Category
+  /contents:
+    get:
+      parameters:
+      - default: 1
+        description: Halaman
+        in: query
+        name: page
+        type: integer
+      - default: 10
+        description: Jumlah per halaman
+        in: query
+        name: limit
+        type: integer
+      - description: Kata kunci
+        in: query
+        name: search
+        type: string
+      - description: Filter kategori
+        in: query
+        name: categoryID
+        type: integer
+      - description: created_at | updated_at | title
+        in: query
+        name: orderBy
+        type: string
+      - description: asc | desc
+        in: query
+        name: orderType
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.DefaultSuccessResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/response.ContentResponse'
+                  type: array
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ErrorResponseDefault'
+      summary: Daftar artikel publik (hanya published)
+      tags:
+      - Content
+  /contents/{contentID}:
+    get:
+      parameters:
+      - description: ID artikel
+        in: path
+        name: contentID
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.DefaultSuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/response.ContentResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ErrorResponseDefault'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.ErrorResponseDefault'
+      summary: Detail artikel publik (draft dianggap tidak ada)
+      tags:
+      - Content
+securityDefinitions:
+  BearerAuth:
+    description: 'Isi dengan: Bearer <token>'
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"

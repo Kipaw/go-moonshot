@@ -124,7 +124,22 @@ func (h *contentHandler) listContents(c *fiber.Ctx, query entity.QueryString, wh
 	return respondPaginated(c, "Artikel berhasil diambil", data, page)
 }
 
-// admin: semua status, boleh filter ?status=draft
+// GetContents godoc
+// @Summary      Daftar artikel (admin, semua status)
+// @Tags         Content
+// @Security     BearerAuth
+// @Produce      json
+// @Param        page       query int    false "Halaman"            default(1)
+// @Param        limit      query int    false "Jumlah per halaman" default(10)
+// @Param        search     query string false "Kata kunci"
+// @Param        categoryID query int    false "Filter kategori"
+// @Param        status     query string false "draft | published"
+// @Param        orderBy    query string false "created_at | updated_at | title"
+// @Param        orderType  query string false "asc | desc"
+// @Success      200 {object} response.DefaultSuccessResponse{data=[]response.ContentResponse}
+// @Failure      400 {object} response.ErrorResponseDefault
+// @Failure      401 {object} response.ErrorResponseDefault
+// @Router       /admin/contents [get]
 func (h *contentHandler) GetContents(c *fiber.Ctx) error {
 	query, err := buildContentQuery(c)
 	if err != nil {
@@ -135,7 +150,19 @@ func (h *contentHandler) GetContents(c *fiber.Ctx) error {
 	return h.listContents(c, query, "[HANDLER] GetContents - 1")
 }
 
-// publik: hanya yang published
+// GetPublishedContents godoc
+// @Summary      Daftar artikel publik (hanya published)
+// @Tags         Content
+// @Produce      json
+// @Param        page       query int    false "Halaman"            default(1)
+// @Param        limit      query int    false "Jumlah per halaman" default(10)
+// @Param        search     query string false "Kata kunci"
+// @Param        categoryID query int    false "Filter kategori"
+// @Param        orderBy    query string false "created_at | updated_at | title"
+// @Param        orderType  query string false "asc | desc"
+// @Success      200 {object} response.DefaultSuccessResponse{data=[]response.ContentResponse}
+// @Failure      400 {object} response.ErrorResponseDefault
+// @Router       /contents [get]
 func (h *contentHandler) GetPublishedContents(c *fiber.Ctx) error {
 	query, err := buildContentQuery(c)
 	if err != nil {
@@ -146,6 +173,17 @@ func (h *contentHandler) GetPublishedContents(c *fiber.Ctx) error {
 	return h.listContents(c, query, "[HANDLER] GetPublishedContents - 1")
 }
 
+// GetContentByID godoc
+// @Summary      Detail artikel (admin, semua status)
+// @Tags         Content
+// @Security     BearerAuth
+// @Produce      json
+// @Param        contentID path int true "ID artikel"
+// @Success      200 {object} response.DefaultSuccessResponse{data=response.ContentResponse}
+// @Failure      400 {object} response.ErrorResponseDefault
+// @Failure      401 {object} response.ErrorResponseDefault
+// @Failure      404 {object} response.ErrorResponseDefault
+// @Router       /admin/contents/{contentID} [get]
 func (h *contentHandler) GetContentByID(c *fiber.Ctx) error {
 	id, err := conv.StringToInt64(c.Params("contentID"))
 	if err != nil {
@@ -160,6 +198,15 @@ func (h *contentHandler) GetContentByID(c *fiber.Ctx) error {
 	return respondSuccess(c, fiber.StatusOK, "Detail artikel berhasil diambil", toContentResponse(*result))
 }
 
+// GetPublishedContentDetail godoc
+// @Summary      Detail artikel publik (draft dianggap tidak ada)
+// @Tags         Content
+// @Produce      json
+// @Param        contentID path int true "ID artikel"
+// @Success      200 {object} response.DefaultSuccessResponse{data=response.ContentResponse}
+// @Failure      400 {object} response.ErrorResponseDefault
+// @Failure      404 {object} response.ErrorResponseDefault
+// @Router       /contents/{contentID} [get]
 func (h *contentHandler) GetPublishedContentDetail(c *fiber.Ctx) error {
 	id, err := conv.StringToInt64(c.Params("contentID"))
 	if err != nil {
@@ -174,6 +221,17 @@ func (h *contentHandler) GetPublishedContentDetail(c *fiber.Ctx) error {
 	return respondSuccess(c, fiber.StatusOK, "Detail artikel berhasil diambil", toContentResponse(*result))
 }
 
+// CreateContent godoc
+// @Summary      Buat artikel
+// @Tags         Content
+// @Security     BearerAuth
+// @Accept       json
+// @Produce      json
+// @Param        request body request.ContentRequest true "Data artikel"
+// @Success      201 {object} response.DefaultSuccessResponse
+// @Failure      400 {object} response.ErrorResponseDefault
+// @Failure      401 {object} response.ErrorResponseDefault
+// @Router       /admin/contents [post]
 func (h *contentHandler) CreateContent(c *fiber.Ctx) error {
 	userID, ok := currentUserID(c)
 	if !ok {
@@ -205,6 +263,19 @@ func (h *contentHandler) CreateContent(c *fiber.Ctx) error {
 	return respondSuccess(c, fiber.StatusCreated, "Artikel berhasil dibuat", nil)
 }
 
+// UpdateContent godoc
+// @Summary      Ubah artikel
+// @Tags         Content
+// @Security     BearerAuth
+// @Accept       json
+// @Produce      json
+// @Param        contentID path int                    true "ID artikel"
+// @Param        request   body request.ContentRequest true "Data artikel"
+// @Success      200 {object} response.DefaultSuccessResponse
+// @Failure      400 {object} response.ErrorResponseDefault
+// @Failure      401 {object} response.ErrorResponseDefault
+// @Failure      404 {object} response.ErrorResponseDefault
+// @Router       /admin/contents/{contentID} [put]
 func (h *contentHandler) UpdateContent(c *fiber.Ctx) error {
 	id, err := conv.StringToInt64(c.Params("contentID"))
 	if err != nil {
@@ -236,6 +307,17 @@ func (h *contentHandler) UpdateContent(c *fiber.Ctx) error {
 	return respondSuccess(c, fiber.StatusOK, "Artikel berhasil diubah", nil)
 }
 
+// DeleteContent godoc
+// @Summary      Hapus artikel
+// @Tags         Content
+// @Security     BearerAuth
+// @Produce      json
+// @Param        contentID path int true "ID artikel"
+// @Success      200 {object} response.DefaultSuccessResponse
+// @Failure      400 {object} response.ErrorResponseDefault
+// @Failure      401 {object} response.ErrorResponseDefault
+// @Failure      404 {object} response.ErrorResponseDefault
+// @Router       /admin/contents/{contentID} [delete]
 func (h *contentHandler) DeleteContent(c *fiber.Ctx) error {
 	id, err := conv.StringToInt64(c.Params("contentID"))
 	if err != nil {
@@ -249,6 +331,19 @@ func (h *contentHandler) DeleteContent(c *fiber.Ctx) error {
 	return respondSuccess(c, fiber.StatusOK, "Artikel berhasil dihapus", nil)
 }
 
+// UploadImageR2 godoc
+// @Summary      Upload gambar ke R2
+// @Description  Mengembalikan URL publik gambar, yang kemudian dipakai di field image artikel
+// @Tags         Content
+// @Security     BearerAuth
+// @Accept       mpfd
+// @Produce      json
+// @Param        image formData file true "File gambar (jpg, png, webp, gif; maks 2MB)"
+// @Success      201 {object} response.DefaultSuccessResponse
+// @Failure      400 {object} response.ErrorResponseDefault
+// @Failure      401 {object} response.ErrorResponseDefault
+// @Failure      413 {object} response.ErrorResponseDefault
+// @Router       /admin/upload [post]
 func (h *contentHandler) UploadImageR2(c *fiber.Ctx) error {
 	file, err := c.FormFile("image")
 	if err != nil {

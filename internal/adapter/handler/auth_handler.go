@@ -21,6 +21,17 @@ type authHandler struct {
 	authService service.AuthService
 }
 
+// Login godoc
+// @Summary      Login admin
+// @Description  Login dengan email dan password, mengembalikan token JWT
+// @Tags         Auth
+// @Accept       json
+// @Produce      json
+// @Param        request body request.LoginRequest true "Kredensial"
+// @Success      200 {object} response.SuccessAuthResponse
+// @Failure      400 {object} response.ErrorResponseDefault
+// @Failure      401 {object} response.ErrorResponseDefault
+// @Router       /auth/login [post]
 func (a *authHandler) Login(c *fiber.Ctx) error {
 	var errorResp response.ErrorResponseDefault
 

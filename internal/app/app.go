@@ -6,6 +6,8 @@ import (
 	"os/signal"
 	"syscall"
 
+	_ "moonshot/docs"
+
 	"moonshot/config"
 	"moonshot/internal/adapter/cloudflare"
 	"moonshot/internal/adapter/handler"
@@ -21,6 +23,7 @@ import (
 	"github.com/gofiber/fiber/v2/middleware/cors"
 	"github.com/gofiber/fiber/v2/middleware/logger"
 	"github.com/gofiber/fiber/v2/middleware/recover"
+	swagger "github.com/gofiber/swagger"
 	"github.com/rs/zerolog/log"
 )
 
@@ -73,6 +76,11 @@ func RunServer() {
 	app.Use(logger.New(logger.Config{
 		Format: "[${time}] ${ip} ${status} - ${latency} ${method} ${path}\n",
 	}))
+
+	// Swagger (dimatikan di production supaya struktur API tidak terbuka)
+	if cfg.App.AppEnv != "production" {
+		app.Get("/swagger/*", swagger.HandlerDefault)
+	}
 
 	api := app.Group("/api")
 	api.Get("/ping", func(c *fiber.Ctx) error {

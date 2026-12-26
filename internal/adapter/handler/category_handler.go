@@ -49,6 +49,13 @@ func toCategoryResponse(e entity.CategoryEntity) response.SuccessCategoryRespons
 	}
 }
 
+// GetCategories godoc
+// @Summary      Daftar kategori (publik)
+// @Tags         Category
+// @Produce      json
+// @Success      200 {object} response.DefaultSuccessResponse{data=[]response.SuccessCategoryResponse}
+// @Failure      500 {object} response.ErrorResponseDefault
+// @Router       /categories [get]
 func (h *categoryHandler) GetCategories(c *fiber.Ctx) error {
 	results, err := h.categoryService.GetCategories(c.UserContext())
 	if err != nil {
@@ -63,6 +70,17 @@ func (h *categoryHandler) GetCategories(c *fiber.Ctx) error {
 	return respondSuccess(c, fiber.StatusOK, "Kategori berhasil diambil", data)
 }
 
+// GetCategoryByID godoc
+// @Summary      Detail kategori
+// @Tags         Category
+// @Security     BearerAuth
+// @Produce      json
+// @Param        categoryID path int true "ID kategori"
+// @Success      200 {object} response.DefaultSuccessResponse{data=response.SuccessCategoryResponse}
+// @Failure      400 {object} response.ErrorResponseDefault
+// @Failure      401 {object} response.ErrorResponseDefault
+// @Failure      404 {object} response.ErrorResponseDefault
+// @Router       /admin/categories/{categoryID} [get]
 func (h *categoryHandler) GetCategoryByID(c *fiber.Ctx) error {
 	id, err := conv.StringToInt64(c.Params("categoryID"))
 	if err != nil {
@@ -77,6 +95,17 @@ func (h *categoryHandler) GetCategoryByID(c *fiber.Ctx) error {
 	return respondSuccess(c, fiber.StatusOK, "Detail kategori berhasil diambil", toCategoryResponse(*result))
 }
 
+// CreateCategory godoc
+// @Summary      Buat kategori
+// @Tags         Category
+// @Security     BearerAuth
+// @Accept       json
+// @Produce      json
+// @Param        request body request.CategoryRequest true "Data kategori"
+// @Success      201 {object} response.DefaultSuccessResponse
+// @Failure      400 {object} response.ErrorResponseDefault
+// @Failure      401 {object} response.ErrorResponseDefault
+// @Router       /admin/categories [post]
 func (h *categoryHandler) CreateCategory(c *fiber.Ctx) error {
 	userID, ok := currentUserID(c)
 	if !ok {
@@ -102,6 +131,19 @@ func (h *categoryHandler) CreateCategory(c *fiber.Ctx) error {
 	return respondSuccess(c, fiber.StatusCreated, "Kategori berhasil dibuat", nil)
 }
 
+// EditCategoryByID godoc
+// @Summary      Ubah kategori
+// @Tags         Category
+// @Security     BearerAuth
+// @Accept       json
+// @Produce      json
+// @Param        categoryID path int                     true "ID kategori"
+// @Param        request    body request.CategoryRequest true "Data kategori"
+// @Success      200 {object} response.DefaultSuccessResponse
+// @Failure      400 {object} response.ErrorResponseDefault
+// @Failure      401 {object} response.ErrorResponseDefault
+// @Failure      404 {object} response.ErrorResponseDefault
+// @Router       /admin/categories/{categoryID} [put]
 func (h *categoryHandler) EditCategoryByID(c *fiber.Ctx) error {
 	userID, ok := currentUserID(c)
 	if !ok {
@@ -133,6 +175,18 @@ func (h *categoryHandler) EditCategoryByID(c *fiber.Ctx) error {
 	return respondSuccess(c, fiber.StatusOK, "Kategori berhasil diubah", nil)
 }
 
+// DeleteCategory godoc
+// @Summary      Hapus kategori
+// @Tags         Category
+// @Security     BearerAuth
+// @Produce      json
+// @Param        categoryID path int true "ID kategori"
+// @Success      200 {object} response.DefaultSuccessResponse
+// @Failure      400 {object} response.ErrorResponseDefault
+// @Failure      401 {object} response.ErrorResponseDefault
+// @Failure      404 {object} response.ErrorResponseDefault
+// @Failure      409 {object} response.ErrorResponseDefault
+// @Router       /admin/categories/{categoryID} [delete]
 func (h *categoryHandler) DeleteCategory(c *fiber.Ctx) error {
 	id, err := conv.StringToInt64(c.Params("categoryID"))
 	if err != nil {
