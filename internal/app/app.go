@@ -7,6 +7,7 @@ import (
 	"syscall"
 
 	"moonshot/config"
+	"moonshot/internal/adapter/cloudflare"
 	"moonshot/internal/adapter/handler"
 	"moonshot/internal/adapter/repository"
 	"moonshot/internal/core/service"
@@ -38,7 +39,7 @@ func RunServer() {
 			fmt.Sprintf("https://%s.r2.cloudflarestorage.com", cfg.R2.AccountID),
 		)
 	})
-	_ = r2Client // sementara, dipakai nanti di upload gambar artikel
+	r2Adapter := cloudflare.NewCloudflareR2Adapter(r2Client, cfg)
 
 	// Lib
 	jwtService := auth.NewJwt(cfg)
@@ -57,7 +58,7 @@ func RunServer() {
 
 	// Content: repository -> service -> handler
 	contentRepo := repository.NewContentRepository(pg.DB)
-	contentService := service.NewContentService(contentRepo, paginate)
+	contentService := service.NewContentService(contentRepo, paginate, r2Adapter)
 	contentHandler := handler.NewContentHandler(contentService)
 
 	// Fiber
@@ -91,6 +92,7 @@ func RunServer() {
 	admin.Post("/contents", contentHandler.CreateContent)
 	admin.Put("/contents/:contentID", contentHandler.UpdateContent)
 	admin.Delete("/contents/:contentID", contentHandler.DeleteContent)
+	admin.Post("/upload", contentHandler.UploadImageR2)
 
 	go func() {
 		if err := app.Listen(":" + cfg.App.AppPort); err != nil {

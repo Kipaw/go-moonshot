@@ -23,6 +23,7 @@ type ContentHandler interface {
 	CreateContent(c *fiber.Ctx) error
 	UpdateContent(c *fiber.Ctx) error
 	DeleteContent(c *fiber.Ctx) error
+	UploadImageR2(c *fiber.Ctx) error
 
 	// publik
 	GetPublishedContents(c *fiber.Ctx) error
@@ -39,8 +40,11 @@ func contentError(c *fiber.Ctx, err error, where string) error {
 		return respondError(c, fiber.StatusNotFound, err.Error())
 	case errors.Is(err, service.ErrContentCategoryNotFound),
 		errors.Is(err, service.ErrContentStatusInvalid),
-		errors.Is(err, service.ErrContentPageOutOfRange):
+		errors.Is(err, service.ErrContentPageOutOfRange),
+		errors.Is(err, service.ErrImageTypeInvalid):
 		return respondError(c, fiber.StatusBadRequest, err.Error())
+	case errors.Is(err, service.ErrImageTooLarge):
+		return respondError(c, fiber.StatusRequestEntityTooLarge, err.Error())
 	}
 
 	log.Error().Err(err).Msg(where)
@@ -243,6 +247,30 @@ func (h *contentHandler) DeleteContent(c *fiber.Ctx) error {
 	}
 
 	return respondSuccess(c, fiber.StatusOK, "Artikel berhasil dihapus", nil)
+}
+
+func (h *contentHandler) UploadImageR2(c *fiber.Ctx) error {
+	file, err := c.FormFile("image")
+	if err != nil {
+		return respondError(c, fiber.StatusBadRequest, "File gambar wajib dikirim (field: image)")
+	}
+
+	f, err := file.Open()
+	if err != nil {
+		log.Error().Err(err).Msg("[HANDLER] UploadImageR2 - 1")
+		return respondError(c, fiber.StatusInternalServerError, "Gagal membaca file")
+	}
+	defer f.Close()
+
+	url, err := h.contentService.UploadImageR2(c.UserContext(), entity.FileUploadEntity{
+		Body: f,
+		Size: file.Size,
+	})
+	if err != nil {
+		return contentError(c, err, "[HANDLER] UploadImageR2 - 2")
+	}
+
+	return respondSuccess(c, fiber.StatusCreated, "Gambar berhasil diunggah", fiber.Map{"url_image": url})
 }
 
 func NewContentHandler(contentService service.ContentService) ContentHandler {

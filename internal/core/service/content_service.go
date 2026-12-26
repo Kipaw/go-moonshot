@@ -2,9 +2,16 @@ package service
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"errors"
+	"fmt"
+	"io"
+	"net/http"
 	"strings"
+	"time"
 
+	"moonshot/internal/adapter/cloudflare"
 	"moonshot/internal/adapter/repository"
 	"moonshot/internal/core/domain/entity"
 	"moonshot/lib/pagination"
@@ -17,7 +24,18 @@ var (
 	ErrContentStatusInvalid    = errors.New("status harus draft atau published")
 	ErrContentCategoryNotFound = errors.New("kategori tidak ditemukan")
 	ErrContentPageOutOfRange   = errors.New("halaman melebihi batas")
+	ErrImageTooLarge           = errors.New("ukuran gambar maksimal 2MB")
+	ErrImageTypeInvalid        = errors.New("file harus berupa gambar (jpg, png, webp, gif)")
 )
+
+const maxImageSize = 2 << 20 // 2MB
+
+var allowedImageTypes = map[string]string{
+	"image/jpeg": ".jpg",
+	"image/png":  ".png",
+	"image/webp": ".webp",
+	"image/gif":  ".gif",
+}
 
 type ContentService interface {
 	GetContents(ctx context.Context, query entity.QueryString) ([]entity.ContentEntity, *entity.Page, error)
@@ -26,11 +44,13 @@ type ContentService interface {
 	CreateContent(ctx context.Context, req entity.ContentEntity) error
 	UpdateContent(ctx context.Context, req entity.ContentEntity) error
 	DeleteContent(ctx context.Context, id int64) error
+	UploadImageR2(ctx context.Context, req entity.FileUploadEntity) (string, error)
 }
 
 type contentService struct {
 	contentRepository repository.ContentRepository
 	pagination        pagination.PaginationInterface
+	r2                cloudflare.CloudflareR2Adapter
 }
 
 func validStatus(s string) bool {
@@ -123,6 +143,41 @@ func (s *contentService) DeleteContent(ctx context.Context, id int64) error {
 	return mapContentErr(s.contentRepository.DeleteContent(ctx, id))
 }
 
-func NewContentService(contentRepository repository.ContentRepository, p pagination.PaginationInterface) ContentService {
-	return &contentService{contentRepository: contentRepository, pagination: p}
+func (s *contentService) UploadImageR2(ctx context.Context, req entity.FileUploadEntity) (string, error) {
+	if req.Size > maxImageSize {
+		return "", ErrImageTooLarge
+	}
+
+	// tipe file dideteksi dari isinya, bukan dari nama file
+	head := make([]byte, 512)
+	n, err := req.Body.Read(head)
+	if err != nil && err != io.EOF {
+		return "", err
+	}
+	contentType := http.DetectContentType(head[:n])
+	ext, ok := allowedImageTypes[contentType]
+	if !ok {
+		return "", ErrImageTypeInvalid
+	}
+	if _, err := req.Body.Seek(0, io.SeekStart); err != nil {
+		return "", err
+	}
+
+	random := make([]byte, 4)
+	if _, err := rand.Read(random); err != nil {
+		return "", err
+	}
+
+	req.Name = fmt.Sprintf("contents/%d-%s%s", time.Now().UnixNano(), hex.EncodeToString(random), ext)
+	req.ContentType = contentType
+
+	return s.r2.UploadImage(ctx, req)
+}
+
+func NewContentService(
+	contentRepository repository.ContentRepository,
+	p pagination.PaginationInterface,
+	r2 cloudflare.CloudflareR2Adapter,
+) ContentService {
+	return &contentService{contentRepository: contentRepository, pagination: p, r2: r2}
 }
