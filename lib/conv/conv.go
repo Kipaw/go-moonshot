@@ -2,6 +2,7 @@ package conv
 
 import (
 	"regexp"
+	"strconv"
 	"strings"
 
 	"golang.org/x/crypto/bcrypt"
@@ -23,4 +24,8 @@ func GenerateSlug(title string) string {
 	slug := strings.ToLower(title)
 	slug = nonAlphanumeric.ReplaceAllString(slug, "-")
 	return strings.Trim(slug, "-")
+}
+
+func StringToInt64(s string) (int64, error) {
+	return strconv.ParseInt(s, 10, 64)
 }

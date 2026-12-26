@@ -7,6 +7,9 @@ import (
 	"syscall"
 
 	"moonshot/config"
+	"moonshot/internal/adapter/handler"
+	"moonshot/internal/adapter/repository"
+	"moonshot/internal/core/service"
 	"moonshot/lib/auth"
 	"moonshot/lib/middleware"
 	"moonshot/lib/pagination"
@@ -23,7 +26,7 @@ import (
 func RunServer() {
 	cfg := config.NewConfig()
 
-	_, err := cfg.ConnectionPostgres()
+	pg, err := cfg.ConnectionPostgres()
 	if err != nil {
 		log.Fatal().Err(err).Msg("gagal konek database")
 	}
@@ -35,11 +38,22 @@ func RunServer() {
 			fmt.Sprintf("https://%s.r2.cloudflarestorage.com", cfg.R2.AccountID),
 		)
 	})
-	_ = r2Client
+	_ = r2Client // sementara, dipakai nanti di upload gambar artikel
 
-	_ = auth.NewJwt(cfg)
-	_ = middleware.NewMiddleware(cfg)
-	_ = pagination.NewPagination()
+	// Lib
+	jwtService := auth.NewJwt(cfg)
+	authMiddleware := middleware.NewMiddleware(cfg)
+	_ = pagination.NewPagination() // sementara, dipakai nanti di daftar artikel
+
+	// Auth: repository -> service -> handler
+	authRepo := repository.NewAuthRepository(pg.DB)
+	authService := service.NewAuthService(authRepo, jwtService)
+	authHandler := handler.NewAuthHandler(authService)
+
+	// Category: repository -> service -> handler
+	categoryRepo := repository.NewCategoryRepository(pg.DB)
+	categoryService := service.NewCategoryService(categoryRepo)
+	categoryHandler := handler.NewCategoryHandler(categoryService)
 
 	// Fiber
 	app := fiber.New()
@@ -53,6 +67,18 @@ func RunServer() {
 	api.Get("/ping", func(c *fiber.Ctx) error {
 		return c.JSON(fiber.Map{"message": "pong"})
 	})
+	api.Post("/auth/login", authHandler.Login)
+
+	// publik (buat frontend)
+	api.Get("/categories", categoryHandler.GetCategories)
+
+	// admin (wajib token)
+	admin := api.Group("/admin", authMiddleware.CheckToken())
+	admin.Get("/categories", categoryHandler.GetCategories)
+	admin.Get("/categories/:categoryID", categoryHandler.GetCategoryByID)
+	admin.Post("/categories", categoryHandler.CreateCategory)
+	admin.Put("/categories/:categoryID", categoryHandler.EditCategoryByID)
+	admin.Delete("/categories/:categoryID", categoryHandler.DeleteCategory)
 
 	go func() {
 		if err := app.Listen(":" + cfg.App.AppPort); err != nil {
