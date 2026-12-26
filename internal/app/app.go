@@ -43,7 +43,7 @@ func RunServer() {
 	// Lib
 	jwtService := auth.NewJwt(cfg)
 	authMiddleware := middleware.NewMiddleware(cfg)
-	_ = pagination.NewPagination() // sementara, dipakai nanti di daftar artikel
+	paginate := pagination.NewPagination()
 
 	// Auth: repository -> service -> handler
 	authRepo := repository.NewAuthRepository(pg.DB)
@@ -54,6 +54,11 @@ func RunServer() {
 	categoryRepo := repository.NewCategoryRepository(pg.DB)
 	categoryService := service.NewCategoryService(categoryRepo)
 	categoryHandler := handler.NewCategoryHandler(categoryService)
+
+	// Content: repository -> service -> handler
+	contentRepo := repository.NewContentRepository(pg.DB)
+	contentService := service.NewContentService(contentRepo, paginate)
+	contentHandler := handler.NewContentHandler(contentService)
 
 	// Fiber
 	app := fiber.New()
@@ -71,6 +76,8 @@ func RunServer() {
 
 	// publik (buat frontend)
 	api.Get("/categories", categoryHandler.GetCategories)
+	api.Get("/contents", contentHandler.GetPublishedContents)
+	api.Get("/contents/:contentID", contentHandler.GetPublishedContentDetail)
 
 	// admin (wajib token)
 	admin := api.Group("/admin", authMiddleware.CheckToken())
@@ -79,6 +86,11 @@ func RunServer() {
 	admin.Post("/categories", categoryHandler.CreateCategory)
 	admin.Put("/categories/:categoryID", categoryHandler.EditCategoryByID)
 	admin.Delete("/categories/:categoryID", categoryHandler.DeleteCategory)
+	admin.Get("/contents", contentHandler.GetContents)
+	admin.Get("/contents/:contentID", contentHandler.GetContentByID)
+	admin.Post("/contents", contentHandler.CreateContent)
+	admin.Put("/contents/:contentID", contentHandler.UpdateContent)
+	admin.Delete("/contents/:contentID", contentHandler.DeleteContent)
 
 	go func() {
 		if err := app.Listen(":" + cfg.App.AppPort); err != nil {

@@ -29,6 +29,10 @@ func ValidateStruct(s any) error {
 			msgs = append(msgs, fe.Field()+" format tidak valid")
 		case "min":
 			msgs = append(msgs, fe.Field()+" minimal "+fe.Param()+" karakter")
+		case "max":
+			msgs = append(msgs, fe.Field()+" maksimal "+fe.Param()+" karakter")
+		case "oneof":
+			msgs = append(msgs, fe.Field()+" harus salah satu dari: "+fe.Param())
 		default:
 			msgs = append(msgs, fe.Field()+" tidak valid")
 		}
